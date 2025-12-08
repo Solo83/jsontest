@@ -46,6 +46,45 @@
       @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
       @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
       
+      /* Popup styles */
+      .popup-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+      }
+      
+      .popup-content {
+        background: white;
+        border-radius: 16px;
+        padding: 32px;
+        width: 90%;
+        max-width: 500px;
+        position: relative;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      }
+      
+      .close-btn {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        font-size: 24px;
+        cursor: pointer;
+        color: #999;
+        background: none;
+        border: none;
+      }
+      
+      .close-btn:hover {
+        color: #333;
+      }
+      
       /* Pagination styles */
       .pagination-wrapper { display: flex; justify-content: center; align-items: center; gap: 20px; margin-top: 40px; margin-bottom: 40px; opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.6s ease;}
       .pagination-wrapper.visible { opacity: 1; transform: translateY(0); }
@@ -98,31 +137,44 @@
   
       <div class="demo-form-section">
         <h3 class="demo-form-title">
-          Выберите курсы выше и укажите email для получения демо-доступа
+          Выберите курсы для вашего аккаунта и нажмите на кнопку
           <span id="selected-count" class="selected-count" style="display:none;">0</span>
         </h3>
-        <p class="demo-form-subtitle">Предоставим демо доступ на 7 дней</p>
-  
-        <form id="demo-form">
-          <div class="form-group">
-            <label for="name" class="form-label">Имя *</label>
-            <input type="text" id="name" name="name" class="form-input" placeholder="Ваше имя" required/>
-          </div>
-          <div class="form-group">
-            <label for="email" class="form-label">Email адрес *</label>
-            <input type="email" id="email" name="email" class="form-input" placeholder="example@company.com" required />
-          </div>
-          <div class="form-group">
-            <label for="phone" class="form-label">Телефон *</label>
-            <input type="tel" id="phone" name="phone" class="form-input" placeholder="+7 (999) 123-45-67" required />
-          </div>
-          <div class="form-group">
-            <label for="company" class="form-label">Компания (необязательно)</label>
-            <input type="text" id="company" name="company" class="form-input" placeholder="Название компании" />
-          </div>
-          <button type="submit" id="submit-btn" class="submit-btn">Запустить демо-доступ</button>
-          <div id="form-message" class="form-message"></div>
-        </form>
+        
+        <button id="get-demo-btn" class="submit-btn">Получить демо доступ на 7 дней</button>
+        <div id="form-message" class="form-message" style="display: none;"></div>
+      </div>
+      
+      <!-- Popup Modal -->
+      <div id="demo-popup" class="popup-overlay" style="display: none;">
+        <div class="popup-content">
+          <span id="close-popup" class="close-btn">&times;</span>
+          <h3 class="demo-form-title">
+            Заявка на демо
+            <!-- <span id="popup-selected-count" class="selected-count" style="display:none;">0</span> -->
+          </h3>
+
+          <form id="demo-form-popup">
+            <div class="form-group">
+              <label for="popup-name" class="form-label">Имя *</label>
+              <input type="text" id="popup-name" name="name" class="form-input" placeholder="Ваше имя" required/>
+            </div>
+            <div class="form-group">
+              <label for="popup-email" class="form-label">Email адрес *</label>
+              <input type="email" id="popup-email" name="email" class="form-input" placeholder="example@company.com" required />
+            </div>
+            <div class="form-group">
+              <label for="popup-phone" class="form-label">Телефон *</label>
+              <input type="tel" id="popup-phone" name="phone" class="form-input" placeholder="+7 (999) 123-45-67" required />
+            </div>
+            <div class="form-group">
+              <label for="popup-company" class="form-label">Компания (необязательно)</label>
+              <input type="text" id="popup-company" name="company" class="form-input" placeholder="Название компании" />
+            </div>
+            <button type="submit" id="popup-submit-btn" class="submit-btn">Запустить демо-доступ</button>
+            <div id="popup-form-message" class="form-message"></div>
+          </form>
+        </div>
       </div>
     </div>
   
@@ -449,6 +501,7 @@
               if (courseExists) {
                 selectedCoursesByTab[tab].add(courseId);
               }
+        
             }
           }
           card.classList.add('selected');
@@ -498,31 +551,33 @@
         }
       }
   
-      document.getElementById('demo-form').addEventListener('submit', async (e) => {
+      
+      // Form submission for the popup form
+      document.getElementById('demo-form-popup').addEventListener('submit', async (e) => {
         e.preventDefault();
         
-        const email = document.getElementById('email').value.trim();
-        const name = document.getElementById('name').value.trim();
-        const phone = document.getElementById('phone').value.trim();
-        const company = document.getElementById('company').value.trim();
-        const submitBtn = document.getElementById('submit-btn');
-        const messageEl = document.getElementById('form-message');
+        const email = document.getElementById('popup-email').value.trim();
+        const name = document.getElementById('popup-name').value.trim();
+        const phone = document.getElementById('popup-phone').value.trim();
+        const company = document.getElementById('popup-company').value.trim();
+        const submitBtn = document.getElementById('popup-submit-btn');
+        const messageEl = document.getElementById('popup-form-message');
 
         if (!email) {
-          showMessage('Пожалуйста, укажите email', 'error');
+          showPopupMessage('Пожалуйста, укажите email', 'error');
           return;
         }
         if (!phone) {
-          showMessage('Пожалуйста, укажите телефон', 'error');
+          showPopupMessage('Пожалуйста, укажите телефон', 'error');
           return;
         }
         if (!name) {
-          showMessage('Пожалуйста, укажите ваше имя', 'error');
+          showPopupMessage('Пожалуйста, укажите ваше имя', 'error');
           return;
         }
 
         if (selectedCourses.size === 0) {
-          showMessage('Пожалуйста, выберите хотя бы один курс', 'error');
+          showPopupMessage('Пожалуйста, выберите хотя бы один курс', 'error');
           return;
         }
 
@@ -550,10 +605,11 @@
           const result = await response.json();
 
           if (result.success) {
-            showMessage('Успешно! Проверьте ваш email для доступа к курсам', 'success');
+            showPopupMessage('Успешно! Проверьте ваш email для доступа к курсам', 'success');
 
-            document.getElementById('demo-form').reset();
+            document.getElementById('demo-form-popup').reset();
 
+            // Optionally uncheck all course checkboxes and clear selections
             document.querySelectorAll('.course-checkbox').forEach(cb => {
               cb.checked = false;
             });
@@ -567,18 +623,36 @@
             }
             
             updateSelectedCount();
+            
+            // Close popup after successful submission
+            setTimeout(() => {
+              closePopup();
+            }, 2000);
           } else {
-            showMessage(result.error || 'Ошибка регистрации. Попробуйте позже', 'error');
+            showPopupMessage(result.error || 'Ошибка регистрации. Попробуйте позже', 'error');
           }
         } catch (error) {
           console.error('Ошибка при отправке:', error);
-          showMessage('Ошибка сети. Проверьте подключение к интернету', 'error');
+          showPopupMessage('Ошибка сети. Проверьте подключение к интернету', 'error');
         } finally {
 
           submitBtn.disabled = false;
           submitBtn.innerHTML = 'Запустить демо-доступ';
         }
       });
+      
+      function showPopupMessage(text, type) {
+        const messageEl = document.getElementById('popup-form-message');
+        messageEl.textContent = text;
+        messageEl.className = `form-message ${type}`;
+        messageEl.style.display = 'block';
+
+        messageEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+        setTimeout(() => {
+          messageEl.style.display = 'none';
+        }, 3000);  
+      }
 
       function showMessage(text, type) {
         const messageEl = document.getElementById('form-message');
@@ -587,6 +661,10 @@
         messageEl.style.display = 'block';
 
         messageEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        
+        setTimeout(() => {
+          messageEl.style.display = 'none';
+        }, 3000);
       }
 
       function getLessonWord(count) {
@@ -633,5 +711,61 @@
           descElement.style.fontSize = fontSize + 'px';
         }
       }
+      
+      // Popup functionality
+      document.addEventListener('DOMContentLoaded', () => {
+        const getDemoBtn = document.getElementById('get-demo-btn');
+        const popup = document.getElementById('demo-popup');
+        const closeBtn = document.getElementById('close-popup');
+        
+        // Open popup when button is clicked
+        getDemoBtn.addEventListener('click', () => {
+          console.log('Button clicked, selected courses:', selectedCourses.size);
+          if (selectedCourses.size === 0) {
+            showMessage('Пожалуйста, выберите хотя бы один курс', 'error');
+            return;
+          }
+          // updatePopupSelectedCount();
+          popup.style.display = 'flex';
+          document.body.style.overflow = 'hidden'; // Prevent background scrolling
+        });
+        
+        // Close popup when clicking the close button
+        closeBtn.addEventListener('click', () => {
+          closePopup();
+        });
+        
+        // Close popup when clicking outside the content
+        popup.addEventListener('click', (e) => {
+          if (e.target === popup) {
+            closePopup();
+          }
+        });
+        
+        // Close popup with Escape key
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && popup.style.display === 'flex') {
+            closePopup();
+          }
+        });
+        
+        function closePopup() {
+          popup.style.display = 'none';
+          document.body.style.overflow = ''; // Restore scrolling
+        }
+        
+        function updatePopupSelectedCount() {
+          const countElement = document.getElementById('popup-selected-count');
+          const count = selectedCourses.size;
+
+          if (count > 0) {
+            countElement.textContent = count;
+            countElement.style.display = 'inline-block';
+          } else {
+            countElement.style.display = 'none';
+          }
+        }
+        
+      });
     </script>
   </div>
