@@ -67,9 +67,9 @@
           <h1 class="section-title">Наши <span class="black">курсы</span></h1>
           <div class="tabs-container">
             <div class="tabs-header">
-              <button class="tab-btn active" data-tab="all">Все курсы</button>
-              <button class="tab-btn" data-tab="corporate">Корпоративные</button>
+              <button class="tab-btn active" data-tab="corporate">Корпоративные</button>
               <button class="tab-btn" data-tab="smb">Для малого и среднего бизнеса</button>
+              <button class="tab-btn" data-tab="all">Все курсы</button>
             </div>
             <div id="courses-container">
               <div class="loading">
@@ -155,50 +155,50 @@
             return;
           }
 
-          // Фильтрация курсов по умолчанию (все курсы)
-          filterAndRenderCourses('all');
+          filterAndRenderCourses('corporate');
           
           setupTabEventListeners();
           
           setupPagination();
-          
-          // Восстанавливаем выбранные курсы из localStorage
+
           restoreSelectedCourses();
 
-        } catch (error) {
-          console.error(error);
-          container.innerHTML = `<div class="error"><strong>Не удалось загрузить курсы</strong><br>
-          <span style="font-size:14px;margin-top:8px;display:block;">Проверьте подключение к интернету и попробуйте позже</span></div>`;
-        }
-      });
-      
-      function restoreSelectedCourses() {
-        // Загружаем выбранные курсы из localStorage
-        const savedCourses = localStorage.getItem('selectedCourses');
-        if (savedCourses) {
-          const courseIds = JSON.parse(savedCourses);
-          // Добавляем курсы во все вкладки (так как не знаем, из какой вкладки они были)
-          for (let courseId of courseIds) {
-            for (let tab in selectedCoursesByTab) {
-              selectedCoursesByTab[tab].add(parseInt(courseId));
+          updateSelectedCount();
+
+         filterAndRenderCourses('corporate');
+          
+          } catch (error) {
+            console.error(error);
+            container.innerHTML = `<div class="error"><strong>Не удалось загрузить курсы</strong><br>
+            <span style="font-size:14px;margin-top:8px;display:block;">Проверьте подключение к интернету и попробуйте позже</span></div>`;
+          }
+        });
+        
+        function restoreSelectedCourses() {
+          const savedCourses = localStorage.getItem('selectedCourses');
+          if (savedCourses) {
+            const courseIds = JSON.parse(savedCourses);
+            for (let courseId of courseIds) {
+              courseId = parseInt(courseId);
+              selectedCourses.add(courseId);
+              for (let tab in selectedCoursesByTab) {
+                const filteredCourses = getFilteredCourses(tab);
+                const courseExists = filteredCourses.some(course => course.id === courseId);
+                if (courseExists) {
+                  selectedCoursesByTab[tab].add(courseId);
+                }
+              }
             }
           }
         }
-      }
       
       function setupTabEventListeners() {
         const tabButtons = document.querySelectorAll('.tab-btn');
         tabButtons.forEach(button => {
           button.addEventListener('click', () => {
             const tabType = button.getAttribute('data-tab');
-            
-            // Удаление активного класса у всех кнопок
             tabButtons.forEach(btn => btn.classList.remove('active'));
-            
-            // Добавление активного класса к нажатой кнопке
             button.classList.add('active');
-            
-            // Фильтрация и отображение курсов
             filterAndRenderCourses(tabType);
           });
         });
@@ -212,19 +212,17 @@
             filteredCourses = allCourses.filter(course => course.industry && course.industry.toLowerCase().includes('corporate'));
             break;
           case 'smb':
-            filteredCourses = allCourses.filter(course => course.industry && (course.industry.toLowerCase().includes('small') || course.industry.toLowerCase().includes('medium') || course.industry.toLowerCase().includes('business')));
+            filteredCourses = allCourses.filter(course => course.industry && (course.industry.toLowerCase().includes('smb') ));
             break;
           case 'all':
           default:
             filteredCourses = allCourses;
             break;
         }
-        
-        // Обновление глобальных переменных для пагинации
+
         totalPages = Math.ceil(filteredCourses.length / COURSES_PER_PAGE);
         currentPage = 1;
-        
-        // Отрисовка первой страницы отфильтрованных курсов
+
         renderFilteredPage(1, filteredCourses);
       }
       
@@ -250,7 +248,7 @@
           checkbox.className = 'course-checkbox';
           checkbox.id = `course-${course.id}`;
           checkbox.value = course.id;
-          
+
           if (selectedCourses.has(course.id)) {
             checkbox.checked = true;
             card.classList.add('selected');
@@ -305,8 +303,19 @@
           card.appendChild(checkboxWrapper);
           card.appendChild(content);
 
-          card.addEventListener('click', (e)=>{if(e.target!==checkbox){checkbox.checked=!checkbox.checked;handleCheckboxChange(checkbox,card,tabType);}});
-          checkbox.addEventListener('change', ()=>handleCheckboxChange(checkbox,card,tabType));
+          card.addEventListener('click', (e) => {
+            if(e.target !== checkbox) {
+              checkbox.checked = !checkbox.checked;
+              const activeTab = document.querySelector('.tab-btn.active');
+              const tabType = activeTab ? activeTab.getAttribute('data-tab') : 'all';
+              handleCheckboxChange(checkbox, card, tabType);
+            }
+          });
+          checkbox.addEventListener('change', () => {
+            const activeTab = document.querySelector('.tab-btn.active');
+            const tabType = activeTab ? activeTab.getAttribute('data-tab') : 'all';
+            handleCheckboxChange(checkbox, card, tabType);
+          });
 
           container.appendChild(card);
         });
@@ -337,131 +346,11 @@
         }, 50);
       }
       
-      // Модифицированная функция renderPage для совместимости с фильтрацией
-      function renderPage(page) {
-        // Получаем текущую активную вкладку
-        const activeTab = document.querySelector('.tab-btn.active');
-        const tabType = activeTab ? activeTab.getAttribute('data-tab') : 'all';
-        filterAndRenderCourses(tabType);
-      }
-
-      function renderPage(page) {
-        const container = document.getElementById('courses-container');
-        currentPage = page;
-
-        const startIndex = (page - 1) * COURSES_PER_PAGE;
-        const endIndex = startIndex + COURSES_PER_PAGE;
-        const coursesToDisplay = allCourses.slice(startIndex, endIndex);
-        
-        container.innerHTML = '';
-
-        coursesToDisplay.forEach((course, index) => {
-          const card = document.createElement('div');
-          card.className = 'course-card';
-          card.dataset.courseId = course.id;
-
-          const checkboxWrapper = document.createElement('div');
-          checkboxWrapper.className = 'course-checkbox-wrapper';
-          const checkbox = document.createElement('input');
-          checkbox.type = 'checkbox';
-          checkbox.className = 'course-checkbox';
-          checkbox.id = `course-${course.id}`;
-          checkbox.value = course.id;
-          
-          if (selectedCourses.has(course.id)) {
-            checkbox.checked = true;
-            card.classList.add('selected');
-          }
-          
-          checkboxWrapper.appendChild(checkbox);
-
-          const content = document.createElement('div');
-          content.className = 'course-content';
-          const title = document.createElement('h3');
-          title.className = 'course-title';
-          title.textContent = course.name || 'Без названия';
-          setTimeout(() => adjustTitleFontSize(title), 0);
-
-          const description = document.createElement('p');
-          description.className = 'course-description';
-          description.textContent = course.description || 'Описание отсутствует';
-          setTimeout(() => adjustDescriptionFontSize(description), 0);
-
-          const meta = document.createElement('div');
-          meta.className = 'course-meta';
-          const durationMin = course.durationMin || 0;
-          const durationMax = course.durationMax || 0;
-          let durationText = 'Время не указано';
-          if (durationMin>0||durationMax>0){
-            if(durationMin===durationMax) durationText=`${durationMin} мин`;
-            else if(durationMin===0) durationText=`до ${durationMax} мин`;
-            else if(durationMax===0) durationText=`от ${durationMin} мин`;
-            else durationText=`${durationMin}–${durationMax} мин`;
-          }
-          const duration = document.createElement('div');
-          duration.className = 'meta-item';
-          duration.innerHTML = `<svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"></circle>
-            <polyline points="12 6 12 12 16 14"></polyline>
-          </svg><span>${durationText}</span>`;
-
-          const lessonsCount = course.lessonsCount||0;
-          const lessonsText = lessonsCount>0?`${lessonsCount} ${getLessonWord(lessonsCount)}`:'Уроки не указаны';
-          const lessons = document.createElement('div');
-          lessons.className='meta-item';
-          lessons.innerHTML=`<svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-          </svg><span>${lessonsText}</span>`;
-
-          meta.appendChild(duration);
-          meta.appendChild(lessons);
-          content.appendChild(title);
-          content.appendChild(description);
-          content.appendChild(meta);
-          card.appendChild(checkboxWrapper);
-          card.appendChild(content);
-
-          card.addEventListener('click', (e)=>{if(e.target!==checkbox){checkbox.checked=!checkbox.checked;handleCheckboxChange(checkbox,card);}});
-          checkbox.addEventListener('change', ()=>handleCheckboxChange(checkbox,card));
-
-          container.appendChild(card);
-        });
-
-        updatePaginationInfo();
-        
-        setTimeout(() => {
-          const observerOptions = { 
-            threshold: 0.1,
-            rootMargin: '0px 0px -50px 0px'
-          };
-          
-          const observer = new IntersectionObserver((entries) => {
-            entries.forEach((entry) => {
-              if (entry.isIntersecting) {
-                const card = entry.target;
-                const allCards = Array.from(container.querySelectorAll('.course-card'));
-                const cardIndex = allCards.indexOf(card);
-                setTimeout(() => {
-                  card.classList.add('visible');
-                }, cardIndex * 100);
-                observer.unobserve(card);
-              }
-            });
-          }, observerOptions);
-
-          document.querySelectorAll('.course-card').forEach(card => observer.observe(card));
-        }, 50);
-      }
 
       function setupPagination() {
         const pagination = document.getElementById('pagination');
         const prevBtn = document.getElementById('prev-btn');
         const nextBtn = document.getElementById('next-btn');
-        
-        // Получаем текущую активную вкладку
-        const activeTab = document.querySelector('.tab-btn.active');
-        const tabType = activeTab ? activeTab.getAttribute('data-tab') : 'all';
         
         if (totalPages > 1) {
           pagination.style.display = 'flex';
@@ -481,19 +370,23 @@
           }, observerOptions);
           paginationObserver.observe(pagination);
         }
-
+ 
         prevBtn.addEventListener('click', () => {
           if (currentPage > 1) {
-            // Используем фильтрацию при переходе по страницам
-            const filteredCourses = getFilteredCourses(tabType);
+            // Получаем текущую активную вкладку
+            const activeTab = document.querySelector('.tab-btn.active');
+            const currentTabType = activeTab ? activeTab.getAttribute('data-tab') : 'all';
+            const filteredCourses = getFilteredCourses(currentTabType);
             renderFilteredPage(currentPage - 1, filteredCourses);
           }
         });
         
         nextBtn.addEventListener('click', () => {
           if (currentPage < totalPages) {
-            // Используем фильтрацию при переходе по страницам
-            const filteredCourses = getFilteredCourses(tabType);
+            // Получаем текущую активную вкладку
+            const activeTab = document.querySelector('.tab-btn.active');
+            const currentTabType = activeTab ? activeTab.getAttribute('data-tab') : 'all';
+            const filteredCourses = getFilteredCourses(currentTabType);
             renderFilteredPage(currentPage + 1, filteredCourses);
           }
         });
@@ -511,14 +404,13 @@
           formObserver.observe(formSection);
         }
       }
-      
-      // Вспомогательная функция для получения отфильтрованных курсов
+
       function getFilteredCourses(tabType) {
         switch(tabType) {
           case 'corporate':
             return allCourses.filter(course => course.industry && course.industry.toLowerCase().includes('corporate'));
           case 'smb':
-            return allCourses.filter(course => course.industry && (course.industry.toLowerCase().includes('small') || course.industry.toLowerCase().includes('medium') || course.industry.toLowerCase().includes('business')));
+            return allCourses.filter(course => course.industry && course.industry.toLowerCase().includes('smb'));
           case 'all':
           default:
             return allCourses;
@@ -549,28 +441,43 @@
       function handleCheckboxChange(checkbox, card, tabType){
         const courseId=parseInt(checkbox.value);
         if(checkbox.checked){
-          // Добавляем курс в выбранные для текущей вкладки
           selectedCoursesByTab[tabType].add(courseId);
+          for (let tab in selectedCoursesByTab) {
+            if (tab !== tabType) {
+              const filteredCourses = getFilteredCourses(tab);
+              const courseExists = filteredCourses.some(course => course.id === courseId);
+              if (courseExists) {
+                selectedCoursesByTab[tab].add(courseId);
+              }
+            }
+          }
           card.classList.add('selected');
         }
         else {
-          // Удаляем курс из выбранных для текущей вкладки
           selectedCoursesByTab[tabType].delete(courseId);
+          for (let tab in selectedCoursesByTab) {
+            if (tab !== tabType) {
+              selectedCoursesByTab[tab].delete(courseId);
+            }
+          }
           card.classList.remove('selected');
         }
+        updateGlobalSelectedCourses();
         updateSelectedCount();
         saveSelectedCourses();
       }
       
-      function saveSelectedCourses() {
-        // Объединяем все выбранные курсы из всех вкладок в один массив
-        let allSelectedCourses = new Set();
+      function updateGlobalSelectedCourses() {
+        selectedCourses = new Set();
         for (let tab in selectedCoursesByTab) {
           for (let courseId of selectedCoursesByTab[tab]) {
-            allSelectedCourses.add(courseId);
+            selectedCourses.add(courseId);
           }
         }
-        const coursesArray = Array.from(allSelectedCourses);
+      }
+      
+      function saveSelectedCourses() {
+        const coursesArray = Array.from(selectedCourses);
         localStorage.setItem('selectedCourses', JSON.stringify(coursesArray));
         localStorage.setItem('selectedCount', coursesArray.length);
       }
@@ -580,7 +487,7 @@
         const count = selectedCourses.size;
 
         localStorage.setItem('selectedCount', count);
-  
+
         if (!countElement) return;
         
         if (count > 0) {
@@ -614,15 +521,7 @@
           return;
         }
 
-        // Объединяем все выбранные курсы из всех вкладок
-        let allSelectedCourses = new Set();
-        for (let tab in selectedCoursesByTab) {
-          for (let courseId of selectedCoursesByTab[tab]) {
-            allSelectedCourses.add(courseId);
-          }
-        }
-
-        if (allSelectedCourses.size === 0) {
+        if (selectedCourses.size === 0) {
           showMessage('Пожалуйста, выберите хотя бы один курс', 'error');
           return;
         }
@@ -642,7 +541,7 @@
               name: name || '',
               phone: phone,
               company: company || '',
-              coursesIds: Array.from(allSelectedCourses).map(String),
+              coursesIds: Array.from(selectedCourses).map(String),
               initialUsers: [],
               language: 'ru'
             })
@@ -662,7 +561,7 @@
               card.classList.remove('selected');
             });
             
-            // Очищаем все выбранные курсы
+            selectedCourses.clear();
             for (let tab in selectedCoursesByTab) {
               selectedCoursesByTab[tab].clear();
             }
