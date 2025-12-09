@@ -172,6 +172,9 @@
               <input type="text" id="popup-company" name="company" class="form-input" placeholder="Название компании" />
             </div>
             <button type="submit" id="popup-submit-btn" class="submit-btn">Запустить демо-доступ</button>
+            <div class="gdpr-consent" style="margin-top: 16px; font-size: 13px; text-align: center; color: #666;">
+              Отправляя заявку, вы соглашаетесь с <a href="https://dailo.co/gdpr_ru" target="_blank" style="color: #7452ef; text-decoration: underline;">условиями обработки персональных данных</a>
+            </div>
             <div id="popup-form-message" class="form-message"></div>
           </form>
         </div>
@@ -194,8 +197,8 @@
         const container = document.getElementById('courses-container');
 
         try {
-          //const res = await fetch('https://my.dailo.co/_/public/courses');
-          const res = await fetch('https://raw.githubusercontent.com/Solo83/jsontest/refs/heads/master/data.json');
+          const res = await fetch('https://my.dailo.co/_/public/courses');
+          //const res = await fetch('https://raw.githubusercontent.com/Solo83/jsontest/refs/heads/master/data.json');
 
           if (!res.ok) throw new Error('Ошибка загрузки данных');
           const data = await res.json();
@@ -218,6 +221,8 @@
           updateSelectedCount();
 
          filterAndRenderCourses('corporate');
+         
+         checkAndHideAllCoursesTab();
           
           } catch (error) {
             console.error(error);
@@ -264,7 +269,7 @@
             filteredCourses = allCourses.filter(course => course.industry && course.industry.toLowerCase().includes('corporate'));
             break;
           case 'smb':
-            filteredCourses = allCourses.filter(course => course.industry && (course.industry.toLowerCase().includes('smb') ));
+            filteredCourses = allCourses.filter(course => course.industry && (course.industry.toLowerCase().includes('msb') ));
             break;
           case 'all':
           default:
@@ -343,7 +348,7 @@
           const lessons = document.createElement('div');
           lessons.className='meta-item';
           lessons.innerHTML=`<svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 0 0 0-3-3H2z"></path>
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
             <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
           </svg><span>${lessonsText}</span>`;
 
@@ -425,7 +430,6 @@
  
         prevBtn.addEventListener('click', () => {
           if (currentPage > 1) {
-            // Получаем текущую активную вкладку
             const activeTab = document.querySelector('.tab-btn.active');
             const currentTabType = activeTab ? activeTab.getAttribute('data-tab') : 'all';
             const filteredCourses = getFilteredCourses(currentTabType);
@@ -435,7 +439,7 @@
         
         nextBtn.addEventListener('click', () => {
           if (currentPage < totalPages) {
-            // Получаем текущую активную вкладку
+
             const activeTab = document.querySelector('.tab-btn.active');
             const currentTabType = activeTab ? activeTab.getAttribute('data-tab') : 'all';
             const filteredCourses = getFilteredCourses(currentTabType);
@@ -462,7 +466,7 @@
           case 'corporate':
             return allCourses.filter(course => course.industry && course.industry.toLowerCase().includes('corporate'));
           case 'smb':
-            return allCourses.filter(course => course.industry && course.industry.toLowerCase().includes('smb'));
+            return allCourses.filter(course => course.industry && course.industry.toLowerCase().includes('msb'));
           case 'all':
           default:
             return allCourses;
@@ -551,8 +555,7 @@
         }
       }
   
-      
-      // Form submission for the popup form
+
       document.getElementById('demo-form-popup').addEventListener('submit', async (e) => {
         e.preventDefault();
         
@@ -609,7 +612,6 @@
 
             document.getElementById('demo-form-popup').reset();
 
-            // Optionally uncheck all course checkboxes and clear selections
             document.querySelectorAll('.course-checkbox').forEach(cb => {
               cb.checked = false;
             });
@@ -623,8 +625,7 @@
             }
             
             updateSelectedCount();
-            
-            // Close popup after successful submission
+
             setTimeout(() => {
               closePopup();
             }, 2000);
@@ -711,38 +712,46 @@
           descElement.style.fontSize = fontSize + 'px';
         }
       }
-      
-      // Popup functionality
+
+      function checkAndHideAllCoursesTab() {
+        const allCoursesCount = allCourses.length;
+        const corporateCourses = getFilteredCourses('corporate');
+        const smbCourses = getFilteredCourses('smb');
+        
+        if (corporateCourses.length === allCoursesCount || smbCourses.length === allCoursesCount) {
+          const allCoursesTab = document.querySelector('.tab-btn[data-tab="all"]');
+          if (allCoursesTab) {
+            allCoursesTab.style.display = 'none';
+          }
+        }
+      }
+
       document.addEventListener('DOMContentLoaded', () => {
         const getDemoBtn = document.getElementById('get-demo-btn');
         const popup = document.getElementById('demo-popup');
         const closeBtn = document.getElementById('close-popup');
-        
-        // Open popup when button is clicked
+
         getDemoBtn.addEventListener('click', () => {
           console.log('Button clicked, selected courses:', selectedCourses.size);
           if (selectedCourses.size === 0) {
             showMessage('Пожалуйста, выберите хотя бы один курс', 'error');
             return;
           }
-          // updatePopupSelectedCount();
+
           popup.style.display = 'flex';
-          document.body.style.overflow = 'hidden'; // Prevent background scrolling
+          document.body.style.overflow = 'hidden';
         });
-        
-        // Close popup when clicking the close button
+
         closeBtn.addEventListener('click', () => {
           closePopup();
         });
-        
-        // Close popup when clicking outside the content
+
         popup.addEventListener('click', (e) => {
           if (e.target === popup) {
             closePopup();
           }
         });
         
-        // Close popup with Escape key
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape' && popup.style.display === 'flex') {
             closePopup();
@@ -751,7 +760,7 @@
         
         function closePopup() {
           popup.style.display = 'none';
-          document.body.style.overflow = ''; // Restore scrolling
+          document.body.style.overflow = '';
         }
         
         function updatePopupSelectedCount() {

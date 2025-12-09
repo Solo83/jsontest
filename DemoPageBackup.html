@@ -1,0 +1,495 @@
+<div class="custom-block">
+    <style>
+    * { box-sizing: border-box; }
+      /* Common styles */
+      .custom-block { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f7f9fc; padding: 60px 20px;}
+      .container { max-width: 1200px; margin: 0 auto;}
+      .section-title { font-family: 'LabGrotesque', Arial, sans-serif; text-align: center; font-size: 50px; font-weight: 700; color: #7452ef; margin-bottom: 20px; letter-spacing: -0.5px;}
+      .section-title .black { color: black;}
+      #courses-container { display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px; margin-bottom: 60px;}
+      .course-card { background: #fff; border-radius: 16px; padding: 32px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); cursor: pointer; position: relative; overflow: hidden; border: 2px solid rgba(0,0,0,0.04); display: flex; flex-direction: column; opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.6s ease;}
+      .course-card.visible { opacity: 1; transform: translateY(0); }
+      .course-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, #7452ef); transform: scaleX(0); transform-origin: left; transition: transform 0.3s ease;}
+      .course-card:hover { transform: translateY(-8px); box-shadow: 0 12px 40px rgba(0,0,0,0.15);}
+      .course-card:hover::before, .course-card.selected::before { transform: scaleX(1);}
+      .course-card.selected { border-color: #7452ef; background: #f8fbff;}
+      .course-checkbox-wrapper { position: absolute; top: 16px; right: 16px; z-index: 10; display: none;}
+      .course-checkbox { width: 24px; height: 24px; cursor: pointer; accent-color: #4A90E2; display: none;}
+      .course-content { display: flex; flex-direction: column; flex: 1; padding-right: 0;}
+      .course-title { font-family: 'LabGrotesque', Arial, sans-serif; font-size: 20px; font-weight: 700; color: #222; margin-bottom: 16px; line-height: 1.4; overflow-wrap: break-word; word-wrap: break-word; hyphens: auto; flex-shrink: 0; height: calc(1.4em * 3); overflow: hidden;}
+      .course-description { font-family: 'LabGrotesque', Arial, sans-serif; font-size: 15px; color: #666; line-height: 1.6; margin-bottom: 16px; overflow: hidden; text-align: left; overflow-wrap: break-word; word-wrap: break-word; hyphens: auto; height: calc(1.6em * 4); flex-shrink: 0;}
+      .course-meta { display: flex; justify-content: space-between; align-items: center; padding-top: 16px; border-top: 1px solid #f0f0f0; font-size: 14px; color: #888; margin-top: auto; flex-shrink: 0;}
+      .meta-item { display: flex; align-items: center; gap: 6px; font-weight: 500;}
+      .meta-icon { width: 16px; height: 16px; opacity: 0.6;}
+      .demo-form-section { background: #fff; border-radius: 16px; padding: 32px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); margin-top: 30px; border: 2px solid rgba(0,0,0,0.04); position: relative; overflow: hidden; opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.6s ease;}
+      .demo-form-section.visible { opacity: 1; transform: translateY(0); }
+      .demo-form-title { font-size: 22px; font-weight: 700; color: #222; margin-bottom: 8px; text-align: center; margin-top: 4px;}
+      .demo-form-subtitle { font-size: 20px; font-weight: 700; color: #64c7ff; margin-bottom: 24px; text-align: center; line-height: 1.6;}
+      .selected-count { display: inline-block; background: #7452ef; color: white; padding: 4px 12px; border-radius: 20px; font-size: 14px; font-weight: 600; margin-left: 8px;}
+      .form-group { margin-bottom: 16px;}
+      .form-label { display: block; font-size: 14px; font-weight: 600; color: #333; margin-bottom: 6px;}
+      .form-input { width: 100%; padding: 12px 16px; font-size: 15px; border: 2px solid #e0e0e0; border-radius: 20px; font-family: inherit; transition: all 0.3s ease; box-sizing: border-box; }
+      .form-input:focus { outline: none; border-color: #4A90E2; box-shadow: 0 0 0 4px rgba(74,144,226,0.1);}
+      .submit-btn { padding: 14px 24px; font-size: 16px; font-weight: 600; color: white; background: #7452ef; border: none; cursor: pointer; display: block; margin: 20px auto 0; border-radius: 29px; box-shadow: 0 4px 15px rgba(74,144,226,0.3); transition: all 0.3s ease;}
+      .submit-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(74,144,226,0.4);}
+      .submit-btn:disabled { background: #ccc; cursor: not-allowed; box-shadow: none;}
+      .form-message { margin-top: 16px; padding: 16px; border-radius: 29px; font-size: 15px; text-align: center; display: none;}
+      .form-message.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; display: block;}
+      .form-message.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; display: block;}
+      .loading { text-align: center; padding: 20px; color: #999; font-size: 18px;}
+      .loader { margin: 0 auto; width: 50px; height: 50px; border: 4px solid #f3f3f3; border-top: 4px solid #4A90E2; border-radius: 50%; animation: spin 1s linear infinite;}
+      @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+      @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+      
+      /* Pagination styles */
+      .pagination-wrapper { display: flex; justify-content: center; align-items: center; gap: 20px; margin-top: 40px; margin-bottom: 40px; opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.6s ease;}
+      .pagination-wrapper.visible { opacity: 1; transform: translateY(0); }
+      .pagination-btn { background: #fff; border: 2px solid #e0e0e0; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; color: #666;}
+      .pagination-btn:hover:not(:disabled) { border-color: #7452ef; color: #7452ef; transform: scale(1.1); box-shadow: 0 4px 12px rgba(116,82,239,0.2);}
+      .pagination-btn:disabled { opacity: 0.3; cursor: not-allowed;}
+      .pagination-info { font-size: 16px; font-weight: 600; color: #333; min-width: 120px; text-align: center;}
+      .pagination-info .current-page { color: #7452ef; font-size: 18px;}
+      .pagination-arrow { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2; fill: none;}
+  
+      /* Adaptive */
+      @media (max-width: 1400px) { #courses-container { grid-template-columns: repeat(3,1fr); gap: 24px; } }
+      @media (max-width: 1024px) { #courses-container { grid-template-columns: repeat(2,1fr); } .section-title { font-size:36px;} }
+      @media (max-width: 768px) { #courses-container { grid-template-columns: 1fr; } .section-title { font-size:32px;} .demo-form-section { padding:24px;} }
+      @media (max-width: 480px) { .section-title { font-size:28px;} }
+    </style>
+  
+    <div class="container">
+      <h1 class="section-title">Наши <span class="black">курсы</span></h1>
+      <div id="courses-container">
+        <div class="loading">
+          <div class="loader"></div>
+          <p style="margin-top:20px;">Загрузка курсов...</p>
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <div id="pagination" class="pagination-wrapper" style="display:none;">
+        <button id="prev-btn" class="pagination-btn" aria-label="Предыдущая страница">
+          <svg class="pagination-arrow" viewBox="0 0 24 24">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+        <div class="pagination-info">
+          <span class="current-page" id="current-page">1</span> / <span id="total-pages">1</span>
+        </div>
+        <button id="next-btn" class="pagination-btn" aria-label="Следующая страница">
+          <svg class="pagination-arrow" viewBox="0 0 24 24">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </div>
+  
+      <div class="demo-form-section">
+        <h3 class="demo-form-title">
+          Выберите курсы выше и укажите email для получения демо-доступа
+          <span id="selected-count" class="selected-count" style="display:none;">0</span>
+        </h3>
+        <p class="demo-form-subtitle">Предоставим демо доступ на 7 дней</p>
+  
+        <form id="demo-form">
+          <div class="form-group">
+            <label for="name" class="form-label">Имя *</label>
+            <input type="text" id="name" name="name" class="form-input" placeholder="Ваше имя" required/>
+          </div>
+          <div class="form-group">
+            <label for="email" class="form-label">Email адрес *</label>
+            <input type="email" id="email" name="email" class="form-input" placeholder="example@company.com" required />
+          </div>
+          <div class="form-group">
+            <label for="phone" class="form-label">Телефон *</label>
+            <input type="tel" id="phone" name="phone" class="form-input" placeholder="+7 (999) 123-45-67" required />
+          </div>
+          <div class="form-group">
+            <label for="company" class="form-label">Компания (необязательно)</label>
+            <input type="text" id="company" name="company" class="form-input" placeholder="Название компании" />
+          </div>
+          <button type="submit" id="submit-btn" class="submit-btn">Запустить демо-доступ</button>
+          <div id="form-message" class="form-message"></div>
+        </form>
+      </div>
+    </div>
+  
+    <script>
+      let selectedCourses = new Set();
+      let allCourses = [];
+      const COURSES_PER_PAGE = 8;
+      let currentPage = 1;
+      let totalPages = 1;
+  
+      document.addEventListener('DOMContentLoaded', async () => {
+        const container = document.getElementById('courses-container');
+  
+        try {
+          const res = await fetch('https://my.dailo.co/_/public/courses');
+
+          if (!res.ok) throw new Error('Ошибка загрузки данных');
+          const data = await res.json();
+          allCourses = data.items || [];
+          
+          container.innerHTML = '';
+          if (allCourses.length === 0) {
+            container.innerHTML = '<div class="error">Курсы не найдены</div>';
+            return;
+          }
+
+          totalPages = Math.ceil(allCourses.length / COURSES_PER_PAGE);
+
+          renderPage(1);
+
+          setupPagination();
+
+        } catch (error) {
+          console.error(error);
+          container.innerHTML = `<div class="error"><strong>Не удалось загрузить курсы</strong><br>
+          <span style="font-size:14px;margin-top:8px;display:block;">Проверьте подключение к интернету и попробуйте позже</span></div>`;
+        }
+      });
+
+      function renderPage(page) {
+        const container = document.getElementById('courses-container');
+        currentPage = page;
+
+        const startIndex = (page - 1) * COURSES_PER_PAGE;
+        const endIndex = startIndex + COURSES_PER_PAGE;
+        const coursesToDisplay = allCourses.slice(startIndex, endIndex);
+        
+        container.innerHTML = '';
+
+        coursesToDisplay.forEach((course, index) => {
+          const card = document.createElement('div');
+          card.className = 'course-card';
+          card.dataset.courseId = course.id;
+
+          const checkboxWrapper = document.createElement('div');
+          checkboxWrapper.className = 'course-checkbox-wrapper';
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.className = 'course-checkbox';
+          checkbox.id = `course-${course.id}`;
+          checkbox.value = course.id;
+          
+          if (selectedCourses.has(course.id)) {
+            checkbox.checked = true;
+            card.classList.add('selected');
+          }
+          
+          checkboxWrapper.appendChild(checkbox);
+
+          const content = document.createElement('div');
+          content.className = 'course-content';
+          const title = document.createElement('h3');
+          title.className = 'course-title';
+          title.textContent = course.name || 'Без названия';
+          setTimeout(() => adjustTitleFontSize(title), 0);
+
+          const description = document.createElement('p');
+          description.className = 'course-description';
+          description.textContent = course.description || 'Описание отсутствует';
+          setTimeout(() => adjustDescriptionFontSize(description), 0);
+
+          const meta = document.createElement('div');
+          meta.className = 'course-meta';
+          const durationMin = course.durationMin || 0;
+          const durationMax = course.durationMax || 0;
+          let durationText = 'Время не указано';
+          if (durationMin>0||durationMax>0){
+            if(durationMin===durationMax) durationText=`${durationMin} мин`;
+            else if(durationMin===0) durationText=`до ${durationMax} мин`;
+            else if(durationMax===0) durationText=`от ${durationMin} мин`;
+            else durationText=`${durationMin}–${durationMax} мин`;
+          }
+          const duration = document.createElement('div');
+          duration.className = 'meta-item';
+          duration.innerHTML = `<svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg><span>${durationText}</span>`;
+
+          const lessonsCount = course.lessonsCount||0;
+          const lessonsText = lessonsCount>0?`${lessonsCount} ${getLessonWord(lessonsCount)}`:'Уроки не указаны';
+          const lessons = document.createElement('div');
+          lessons.className='meta-item';
+          lessons.innerHTML=`<svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+          </svg><span>${lessonsText}</span>`;
+
+          meta.appendChild(duration);
+          meta.appendChild(lessons);
+          content.appendChild(title);
+          content.appendChild(description);
+          content.appendChild(meta);
+          card.appendChild(checkboxWrapper);
+          card.appendChild(content);
+
+          card.addEventListener('click', (e)=>{if(e.target!==checkbox){checkbox.checked=!checkbox.checked;handleCheckboxChange(checkbox,card);}});
+          checkbox.addEventListener('change', ()=>handleCheckboxChange(checkbox,card));
+
+          container.appendChild(card);
+        });
+
+        updatePaginationInfo();
+        
+        setTimeout(() => {
+          const observerOptions = { 
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+          };
+          
+          const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                const card = entry.target;
+                const allCards = Array.from(container.querySelectorAll('.course-card'));
+                const cardIndex = allCards.indexOf(card);
+                setTimeout(() => {
+                  card.classList.add('visible');
+                }, cardIndex * 100);
+                observer.unobserve(card);
+              }
+            });
+          }, observerOptions);
+
+          document.querySelectorAll('.course-card').forEach(card => observer.observe(card));
+        }, 50);
+      }
+
+      function setupPagination() {
+        const pagination = document.getElementById('pagination');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        
+        if (totalPages > 1) {
+          pagination.style.display = 'flex';
+          
+          const observerOptions = { 
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+          };
+          
+          const paginationObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+                paginationObserver.unobserve(entry.target);
+              }
+            });
+          }, observerOptions);
+          paginationObserver.observe(pagination);
+        }
+
+        prevBtn.addEventListener('click', () => {
+          if (currentPage > 1) {
+            renderPage(currentPage - 1);
+          }
+        });
+        
+        nextBtn.addEventListener('click', () => {
+          if (currentPage < totalPages) {
+            renderPage(currentPage + 1);
+          }
+        });
+
+        const formSection = document.querySelector('.demo-form-section');
+        if (formSection) {
+          const formObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+                formObserver.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+          formObserver.observe(formSection);
+        }
+      }
+
+      function updatePaginationInfo() {
+        const currentPageEl = document.getElementById('current-page');
+        const totalPagesEl = document.getElementById('total-pages');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        
+        currentPageEl.textContent = currentPage;
+        totalPagesEl.textContent = totalPages;
+
+        prevBtn.disabled = currentPage === 1;
+        nextBtn.disabled = currentPage === totalPages;
+      }
+
+      function scrollToTop() {
+        const sectionTitle = document.querySelector('.section-title');
+        if (sectionTitle) {
+          const titlePosition = sectionTitle.getBoundingClientRect().top + window.pageYOffset - 20;
+          window.scrollTo({ top: titlePosition, behavior: 'smooth' });
+        }
+      }
+  
+      function handleCheckboxChange(checkbox, card){
+        const courseId=parseInt(checkbox.value);
+        if(checkbox.checked){selectedCourses.add(courseId);card.classList.add('selected');}
+        else {selectedCourses.delete(courseId);card.classList.remove('selected');}
+        updateSelectedCount();
+        saveSelectedCourses();
+      }
+      
+      function saveSelectedCourses() {
+        const coursesArray = Array.from(selectedCourses);
+        localStorage.setItem('selectedCourses', JSON.stringify(coursesArray));
+        localStorage.setItem('selectedCount', coursesArray.length);
+      }
+  
+      function updateSelectedCount() {
+        const countElement = document.getElementById('selected-count');
+        const count = selectedCourses.size;
+
+        localStorage.setItem('selectedCount', count);
+  
+        if (!countElement) return;
+        
+        if (count > 0) {
+          countElement.textContent = count;
+          countElement.style.display = 'inline-block';
+        } else {
+          countElement.style.display = 'none';
+        }
+      }
+  
+      document.getElementById('demo-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const email = document.getElementById('email').value.trim();
+        const name = document.getElementById('name').value.trim();
+        const phone = document.getElementById('phone').value.trim();
+        const company = document.getElementById('company').value.trim();
+        const submitBtn = document.getElementById('submit-btn');
+        const messageEl = document.getElementById('form-message');
+  
+        if (!email) {
+          showMessage('Пожалуйста, укажите email', 'error');
+          return;
+        }
+        if (!phone) {
+          showMessage('Пожалуйста, укажите телефон', 'error');
+          return;
+        }
+        if (!name) {
+          showMessage('Пожалуйста, укажите ваше имя', 'error');
+          return;
+        }
+  
+  
+        if (selectedCourses.size === 0) {
+          showMessage('Пожалуйста, выберите хотя бы один курс', 'error');
+          return;
+        }
+  
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="btn-loader"></span> Отправка...';
+        messageEl.style.display = 'none';
+  
+        try {
+          const response = await fetch('https://my.dailo.co/_/demo/register/', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              email: email,
+              name: name || '',
+              phone: phone,
+              company: company || '',
+              coursesIds: Array.from(selectedCourses).map(String),
+              initialUsers: [],
+              language: 'ru'
+            })
+          });
+  
+          const result = await response.json();
+  
+          if (result.success) {
+            showMessage('Успешно! Проверьте ваш email для доступа к курсам', 'success');
+
+            document.getElementById('demo-form').reset();
+
+            document.querySelectorAll('.course-checkbox').forEach(cb => {
+              cb.checked = false;
+            });
+            document.querySelectorAll('.course-card').forEach(card => {
+              card.classList.remove('selected');
+            });
+            selectedCourses.clear();
+            updateSelectedCount();
+          } else {
+            showMessage(result.error || 'Ошибка регистрации. Попробуйте позже', 'error');
+          }
+        } catch (error) {
+          console.error('Ошибка при отправке:', error);
+          showMessage('Ошибка сети. Проверьте подключение к интернету', 'error');
+        } finally {
+
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = 'Запустить демо-доступ';
+        }
+      });
+
+      function showMessage(text, type) {
+        const messageEl = document.getElementById('form-message');
+        messageEl.textContent = text;
+        messageEl.className = `form-message ${type}`;
+        messageEl.style.display = 'block';
+
+        messageEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      function getLessonWord(count) {
+        const lastDigit = count % 10;
+        const lastTwoDigits = count % 100;
+  
+        if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
+          return 'уроков';
+        }
+  
+        if (lastDigit === 1) {
+          return 'урок';
+        }
+  
+        if (lastDigit >= 2 && lastDigit <= 4) {
+          return 'урока';
+        }
+
+        return 'уроков';
+      }
+      
+      function adjustTitleFontSize(titleElement) {
+        const style = getComputedStyle(titleElement);
+        const maxHeight = parseFloat(style.height);
+        
+        let fontSize = 20;
+        titleElement.style.fontSize = fontSize + 'px';
+    
+        while (titleElement.scrollHeight > maxHeight && fontSize > 10) {
+          fontSize -= 0.5;
+          titleElement.style.fontSize = fontSize + 'px';
+        }
+      }
+      
+      function adjustDescriptionFontSize(descElement) {
+        const style = getComputedStyle(descElement);
+        const maxHeight = parseFloat(style.height);
+        
+        let fontSize = 15;
+        descElement.style.fontSize = fontSize + 'px';
+        
+        while (descElement.scrollHeight > maxHeight && fontSize > 10) {
+          fontSize -= 0.5;
+          descElement.style.fontSize = fontSize + 'px';
+        }
+      }
+    </script>
+  </div>
